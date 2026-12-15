@@ -31,12 +31,6 @@ setup_database() {
       return 1
     fi
 
-    if g3k_config_lookup '.global.enable_phi' 2> /dev/null; then
-      ENABLE_PHI=True
-    else
-      ENABLE_PHI=False
-    fi
-
     # go ahead and rotate the password whenever we regen this file
     local password="$(gen3 random)"
     cat - > "$secretsFolder/gearbox.env" <<EOM

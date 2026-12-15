@@ -24,10 +24,23 @@ setup_gearbox_middle() {
     local creds_src="$(gen3_secrets_folder)/creds.json"
     if [[ -f "$creds_src" ]]; then
 
-    if g3k_config_lookup '.global.enable_phi' 2> /dev/null; then
+    # Parse the manifest values as booleans. jq -e exits non-zero for false/null,
+    # but the string "false" would exit 0, so compare the printed value instead.
+    local enable_phi_value bypass_iq_value
+    enable_phi_value="$(g3k_config_lookup '.global.enable_phi' 2> /dev/null | tr '[:upper:]' '[:lower:]')"
+    if [[ "$enable_phi_value" == "true" ]]; then
       ENABLE_PHI=True
     else
       ENABLE_PHI=False
+    fi
+
+    # Previously hardcoded to True; keep that as the default, allow
+    # "bypass_important_questions": false in the manifest global block.
+    bypass_iq_value="$(g3k_config_lookup '.global.bypass_important_questions' 2> /dev/null | tr '[:upper:]' '[:lower:]')"
+    if [[ "$bypass_iq_value" == "false" ]]; then
+      BYPASS_IMPORTANT_QUESTIONS=False
+    else
+      BYPASS_IMPORTANT_QUESTIONS=True
     fi
 
     cat - > "$secretsFolder/gearbox-middleware.env" <<EOM
@@ -41,7 +54,7 @@ S3_BUCKET_NAME=$(jq -r .gearbox.gearbox_match_conditions_bucket_name < "$GEN3_SE
 S3_AWS_ACCESS_KEY_ID=$(jq -r .gearbox.gearbox_bucket_aws_key_id < "$GEN3_SECRETS_HOME/creds.json")
 S3_AWS_SECRET_ACCESS_KEY=$(jq -r .gearbox.gearbox_bucket_aws_access_key < "$GEN3_SECRETS_HOME/creds.json")
 ENABLE_PHI=$ENABLE_PHI
-BYPASS_IMPORTANT_QUESTIONS=True
+BYPASS_IMPORTANT_QUESTIONS=$BYPASS_IMPORTANT_QUESTIONS
 GEOAPIFY_API_KEY=$(jq -r '."gearbox-middleware".geoapify_api_key // ""' < "$creds_src")
 EOM
 
