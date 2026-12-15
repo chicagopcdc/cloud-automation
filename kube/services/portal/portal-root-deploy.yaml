@@ -184,6 +184,12 @@ spec:
                 name: manifest-global
                 key: react_app_enhanced_ui
                 optional: true
+          - name: ENABLE_PHI
+            valueFrom:
+              configMapKeyRef:
+                name: manifest-global
+                key: enable_phi
+                optional: true
           - name: DEPLOY_PRODUCTION_DATA_URL
             valueFrom:
               configMapKeyRef:
