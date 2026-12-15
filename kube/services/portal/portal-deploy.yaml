@@ -214,6 +214,12 @@ spec:
                 name: manifest-global
                 key: refresh_production_data_url
                 optional: true
+          - name: REACT_APP_ACCESS_CODE
+            valueFrom:
+              configMapKeyRef:
+                name: manifest-global
+                key: react_app_access_code
+                optional: true
           - name: MAPBOX_API_TOKEN
             # Optional token for mapbox api
             valueFrom:
