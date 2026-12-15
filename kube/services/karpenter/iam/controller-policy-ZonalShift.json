@@ -1,0 +1,18 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowZonalShiftStatusReadOnly",
+      "Effect": "Allow",
+      "Resource": "*",
+      "Action": [
+        "arc-zonal-shift:GetManagedResource"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "arc-zonal-shift:ResourceIdentifier": "arn:aws:eks:__REGION__:__ACCOUNT_ID__:cluster/__CLUSTER_NAME__"
+        }
+      }
+    }
+  ]
+}
