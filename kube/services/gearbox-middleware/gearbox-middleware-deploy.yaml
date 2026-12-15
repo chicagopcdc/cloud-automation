@@ -20,6 +20,8 @@ spec:
         app: gearbox-middleware
         release: production
         public: "yes"
+        # egress to the DB, S3 and external APIs (geoapify, epigraphdb) is allowed by netpolicy-nolimit
+        netnolimit: "yes"
         GEN3_DATE_LABEL 
     spec:
       volumes:
