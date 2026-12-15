@@ -1,0 +1,26 @@
+# Forces Karpenter to launch a node from the "default" NodePool (nothing else carries this label),
+# so the new AL2023 EC2NodeClass can be verified end to end. Delete it afterwards.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: karpenter-v1-smoke-test
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: karpenter-v1-smoke-test
+  template:
+    metadata:
+      labels:
+        app: karpenter-v1-smoke-test
+    spec:
+      nodeSelector:
+        karpenter.sh/nodepool: default
+      containers:
+        - name: pause
+          image: public.ecr.aws/eks-distro/kubernetes/pause:3.9
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi

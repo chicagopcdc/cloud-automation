@@ -1,0 +1,59 @@
+# Karpenter v1 replacement for nodeTemplateDefault.yaml (AWSNodeTemplate, Amazon Linux 2).
+# Nodes run Amazon Linux 2023 (EKS has no Amazon Linux 2 AMIs from Kubernetes 1.33 on).
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: default
+spec:
+  amiFamily: AL2023
+  amiSelectorTerms:
+    # Follows the latest EKS-optimized AL2023 AMI. Pin a release for prod, for example alias: al2023@v20261209
+    - alias: al2023@latest
+  # Same instance profile the Amazon Linux 2 nodes used, so the nodes keep the same IAM permissions and aws-auth entry.
+  instanceProfile: VPC_NAME_EKS_workers
+  subnetSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: VPC_NAME
+  securityGroupSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: VPC_NAME
+  tags:
+    karpenter.sh/discovery: VPC_NAME
+    Environment: VPC_NAME
+    Name: eks-VPC_NAME-karpenter
+    purpose: default
+  metadataOptions:
+    httpEndpoint: enabled
+    httpProtocolIPv6: disabled
+    httpPutResponseHopLimit: 2
+    httpTokens: optional
+  blockDeviceMappings:
+    - deviceName: /dev/xvda
+      ebs:
+        volumeSize: 50Gi
+        volumeType: gp3
+        encrypted: true
+        deleteOnTermination: true
+  # AL2023 nodes are configured with nodeadm. Karpenter merges this NodeConfig with the one it generates.
+  userData: |
+    MIME-Version: 1.0
+    Content-Type: multipart/mixed; boundary="BOUNDARY"
+
+    --BOUNDARY
+    Content-Type: application/node.eks.aws
+
+    ---
+    apiVersion: node.eks.aws/v1alpha1
+    kind: NodeConfig
+    spec:
+      kubelet:
+        config:
+          registryPullQPS: 0
+
+    --BOUNDARY
+    Content-Type: text/x-shellscript; charset="us-ascii"
+
+    #!/bin/bash -x
+    curl -s https://raw.githubusercontent.com/uc-cdis/cloud-automation/master/files/authorized_keys/ops_team >> /home/ec2-user/.ssh/authorized_keys
+
+    --BOUNDARY--
