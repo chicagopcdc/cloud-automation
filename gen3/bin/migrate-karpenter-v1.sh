@@ -145,6 +145,8 @@ remove_old() {
 }
 
 install_v1() {
+  # dnsPolicy=Default: the controller runs on Fargate, whose pods (cluster security group) cannot reach CoreDNS on the
+  # EC2 nodes (workers security group). The 0.32.x chart defaulted to Default, the v1 chart defaults to ClusterFirst.
   gen3_log_info "Installing Karpenter ${KARPENTER_VERSION}"
   helm upgrade --install karpenter-crd oci://public.ecr.aws/karpenter/karpenter-crd --version "${KARPENTER_VERSION}" --namespace karpenter || die "CRD chart failed"
   helm upgrade --install karpenter oci://public.ecr.aws/karpenter/karpenter --version "${KARPENTER_VERSION}" --namespace karpenter --wait --timeout 10m \
@@ -152,6 +154,7 @@ install_v1() {
     --set settings.interruptionQueue="${QUEUE_NAME}" \
     --set serviceAccount.create=false \
     --set serviceAccount.name=karpenter \
+    --set dnsPolicy=Default \
     --set controller.env[0].name=AWS_REGION \
     --set controller.env[0].value="${REGION}" \
     --set controller.resources.requests.cpu=1 \
