@@ -59,7 +59,7 @@ preflight() {
   g3kubectl -n karpenter get sa karpenter -o jsonpath='{.metadata.annotations.eks\.amazonaws\.com/role-arn}' | grep -q . \
     || die "Service account karpenter/karpenter has no IRSA role annotation"
   if [[ -d "$(g3k_manifest_init)/$(g3k_hostname)/manifests/karpenter" ]]; then
-    gen3_log_warn "The manifest has a karpenter directory. Update it to the v1 files in kube/services/karpenter or kube-setup-karpenter will re-apply the old ones."
+    gen3_log_warn "The manifest has a karpenter directory. Update it to the v1 files (EC2NodeClass, NodePool) in kube/services/karpenter, kube-setup-karpenter applies the files of that directory instead of the defaults."
   fi
   mkdir -p "$BACKUP_DIR"
   g3kubectl get provisioner,awsnodetemplate -o yaml > "$BACKUP_DIR/v1alpha-objects.yaml" 2>/dev/null
