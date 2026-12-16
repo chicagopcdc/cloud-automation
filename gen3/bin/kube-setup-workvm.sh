@@ -4,6 +4,10 @@
 # administer the VPC.
 # Assumes 'sudo' access.
 #
+# Optional environment:
+#   GEN3_WORKVM_SKIP_NODE=true    do not install node js
+#   GEN3_WORKVM_SKIP_GCLOUD=true  do not install the google cloud cli
+#
 
 s3_bucket="${s3_bucket:-${2:-unknown}}"
 export DEBIAN_FRONTEND=noninteractive
@@ -27,6 +31,16 @@ if [[ -n "$JENKINS_HOME" ]]; then
   echo "Jenkins skipping workvm setup: $JENKINS_HOME"
   exit 0
 fi
+
+#
+# Ubuntu 23.04+ and Debian 12+ mark the system python as "externally managed" (PEP 668):
+# pip refuses to install system-wide there and the distro packages must be used instead.
+#
+_workvm_python_externally_managed() {
+  local stdlib
+  stdlib="$(python3 -c 'import sysconfig; print(sysconfig.get_path("stdlib"))' 2> /dev/null)" || return 1
+  [[ -n "$stdlib" && -f "${stdlib}/EXTERNALLY-MANAGED" ]]
+}
 
 if sudo -n true > /dev/null 2>&1 && [[ $(uname -s) == "Linux" ]]; then
   # -E passes through *_proxy environment
@@ -74,21 +88,31 @@ if sudo -n true > /dev/null 2>&1 && [[ $(uname -s) == "Linux" ]]; then
     update_awscli
   )
 
-  gen3_log_info "Upgrading pip.."
-  sudo -E XDG_CACHE_HOME=/var/cache python3 -m pip install -q --upgrade pip
-  
-  gen3_log_info "Installing jinja2 via pip"
+  if _workvm_python_externally_managed; then
+    gen3_log_info "System python is externally managed (PEP 668) - installing jinja2 and yq with apt"
+    # jinja2 needed by render_creds.py
+    sudo -E apt-get install -qq -y python3-jinja2 yq > /dev/null
+  else
+    gen3_log_info "Upgrading pip.."
+    sudo -E XDG_CACHE_HOME=/var/cache python3 -m pip install -q --upgrade pip
 
-  # jinja2 needed by render_creds.py
-  sudo -E XDG_CACHE_HOME=/var/cache python3 -m pip install -q jinja2 yq --ignore-installed
+    gen3_log_info "Installing jinja2 via pip"
+
+    # jinja2 needed by render_creds.py
+    sudo -E XDG_CACHE_HOME=/var/cache python3 -m pip install -q jinja2 yq --ignore-installed
+  fi
 
 
   # install nodejs
-  gen3_log_info "Install node js 16"
-  curl -fsSL https://deb.nodesource.com/setup_16.x | sudo -E bash - > /dev/null
-  sudo apt install -qq -y nodejs > /dev/null 
-  
-  gen3_log_info "Node: Version $(node --version)"
+  if [[ "$GEN3_WORKVM_SKIP_NODE" == "true" ]]; then
+    gen3_log_info "Skipping node js (GEN3_WORKVM_SKIP_NODE=true)"
+  else
+    gen3_log_info "Install node js 16"
+    if ! ( curl -fsSL https://deb.nodesource.com/setup_16.x | sudo -E bash - > /dev/null && sudo apt install -qq -y nodejs > /dev/null ); then
+      gen3_log_warn "node js install failed - continuing"
+    fi
+    gen3_log_info "Node: Version $(node --version 2> /dev/null || echo not installed)"
+  fi
 
 
   if [[ ! -f /etc/apt/sources.list.d/google-cloud-sdk.list ]]; then
@@ -112,8 +136,10 @@ if sudo -n true > /dev/null 2>&1 && [[ $(uname -s) == "Linux" ]]; then
     )
   fi
 
-  if ! which gcloud > /dev/null 2>&1; then
-    (
+  if [[ "$GEN3_WORKVM_SKIP_GCLOUD" == "true" ]]; then
+    gen3_log_info "Skipping google cloud cli (GEN3_WORKVM_SKIP_GCLOUD=true)"
+  elif ! which gcloud > /dev/null 2>&1; then
+    if ! (
       gen3_log_info "Install google cloud cli"
       sudo -E bash -c "echo 'deb https://packages.cloud.google.com/apt cloud-sdk main' | sudo tee -a /etc/apt/sources.list.d/google-cloud-sdk.list"
       curl -s https://packages.cloud.google.com/apt/doc/apt-key.gpg | sudo -E apt-key add -
@@ -121,17 +147,20 @@ if sudo -n true > /dev/null 2>&1 && [[ $(uname -s) == "Linux" ]]; then
       sudo -E apt-get update -qq
       sudo -E apt-get install -qq -y google-cloud-sdk \
           google-cloud-sdk-cbt  > /dev/null
-      
-    )
-
+    ); then
+      gen3_log_warn "google cloud cli install failed - continuing"
+    fi
   fi
 
   if ! which kubectl > /dev/null 2>&1; then
     gen3_log_info "Installing kubectl"
     sudo -E apt-get install -qq -y kubectl > /dev/null
-  else 
+  elif dpkg -s kubectl > /dev/null 2>&1; then
     gen3_log_info "Upgrading kubectl"
     sudo -E apt-get upgrade -qq -y kubectl > /dev/null
+  else
+    # for example a binary in /usr/local/bin - apt would fail with "Unable to locate package"
+    gen3_log_info "kubectl was not installed with apt - leaving it as is"
   fi
 
   mkdir -p ~/.config
