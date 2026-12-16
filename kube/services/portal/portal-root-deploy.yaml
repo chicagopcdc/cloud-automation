@@ -88,7 +88,10 @@ spec:
           failureThreshold: 10
         resources:
           requests:
-            memory: 3Gi
+            # 3Gi suits portals that compile at startup (webpack/relay) and is the default.
+            # A commons with a light, static portal (for example gearbox, which peaks around
+            # 10Mi) can lower it by adding "portal": {"memory_request": "512Mi"} to its manifest.
+            memory: GEN3_PORTAL_MEMORY_REQUEST|-3Gi-|
         ports:
         - containerPort: 80
         - containerPort: 443
