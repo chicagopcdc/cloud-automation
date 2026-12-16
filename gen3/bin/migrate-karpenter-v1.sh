@@ -138,7 +138,8 @@ remove_old() {
   g3kubectl delete provisioner --all --timeout=120s
   g3kubectl delete awsnodetemplate --all --timeout=120s
   helm uninstall karpenter -n karpenter || gen3_log_warn "helm uninstall failed or release not found, continuing"
-  g3kubectl delete mutatingwebhookconfiguration defaulting.webhook.karpenter.k8s.aws --ignore-not-found
+  # 0.22 to 0.2x also have defaulting.webhook.karpenter.sh, 0.32 does not
+  g3kubectl delete mutatingwebhookconfiguration defaulting.webhook.karpenter.k8s.aws defaulting.webhook.karpenter.sh --ignore-not-found
   g3kubectl delete validatingwebhookconfiguration validation.webhook.config.karpenter.sh validation.webhook.karpenter.k8s.aws validation.webhook.karpenter.sh --ignore-not-found
   g3kubectl delete crd provisioners.karpenter.sh awsnodetemplates.karpenter.k8s.aws machines.karpenter.sh nodepools.karpenter.sh nodeclaims.karpenter.sh ec2nodeclasses.karpenter.k8s.aws --ignore-not-found
   g3kubectl -n karpenter get sa karpenter > /dev/null || die "Service account karpenter disappeared, recreate it with the IRSA annotation before installing"
