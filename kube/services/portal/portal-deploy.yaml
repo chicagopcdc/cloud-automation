@@ -196,6 +196,12 @@ spec:
                 name: manifest-global
                 key: privacy_policy_url
                 optional: true
+          - name: ENABLE_ADMIN_TOOLS
+            valueFrom:
+              configMapKeyRef:
+                name: manifest-global
+                key: enable_admin_tools
+                optional: true
           - name: ENABLE_PHI
             valueFrom:
               configMapKeyRef:

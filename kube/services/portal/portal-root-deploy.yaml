@@ -187,6 +187,12 @@ spec:
                 name: manifest-global
                 key: react_app_enhanced_ui
                 optional: true
+          - name: ENABLE_ADMIN_TOOLS
+            valueFrom:
+              configMapKeyRef:
+                name: manifest-global
+                key: enable_admin_tools
+                optional: true
           - name: ENABLE_PHI
             valueFrom:
               configMapKeyRef:
