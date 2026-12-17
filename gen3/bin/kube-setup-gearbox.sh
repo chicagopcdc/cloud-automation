@@ -9,7 +9,10 @@ gen3_load "gen3/gen3setup"
 setup_database() {
   gen3_log_info "setting up gearbox service ..."
 
-  if g3kubectl describe secret gearbox-g3auto > /dev/null 2>&1; then
+  # `gen3 db setup gearbox` (also run by kube-setup-gearbox-middleware when no database
+  # exists yet) syncs a gearbox-g3auto secret that holds only dbcreds.json, so look for
+  # the files this service needs rather than just for the secret.
+  if g3kubectl get secret gearbox-g3auto -o json 2> /dev/null | jq -e '.data["gearbox.env"] and .data["base64Authz.txt"]' > /dev/null 2>&1; then
     gen3_log_info "gearbox-g3auto secret already configured"
     return 0
   fi
