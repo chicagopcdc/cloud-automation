@@ -235,7 +235,13 @@ fi
 
 gen3 kube-setup-metadata
 
-gen3 kube-setup-gearbox &
+if g3k_admin_tools_enabled; then
+  gen3 kube-setup-gearbox &
+else
+  # not in the background: this may remove a running gearbox, and the
+  # kube-setup-revproxy below builds its routes from the services that exist
+  gen3 kube-setup-gearbox
+fi
 
 gen3 kube-setup-gearbox-middleware &
 
