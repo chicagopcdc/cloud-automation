@@ -24,6 +24,16 @@ setup_gearbox_middle() {
     local creds_src="$(gen3_secrets_folder)/creds.json"
     if [[ -f "$creds_src" ]]; then
 
+    # The database credentials come from creds.json. Without this check a missing
+    # entry silently ends up as the string "null" in the secret.
+    local db_key
+    for db_key in db_host db_username db_password db_database; do
+      if [[ -z "$(jq -r --arg k "$db_key" '.gearbox[$k] // empty' < "$creds_src")" ]]; then
+        gen3_log_err ".gearbox.$db_key is missing from $creds_src. gearbox-middleware needs the gearbox database credentials there (on existing commons they match g3auto/gearbox/dbcreds.json)"
+        return 1
+      fi
+    done
+
     # Parse the manifest values as booleans. jq -e exits non-zero for false/null,
     # but the string "false" would exit 0, so compare the printed value instead.
     local enable_phi_value bypass_iq_value
