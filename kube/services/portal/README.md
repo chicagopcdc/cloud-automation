@@ -18,6 +18,7 @@ For `regular` level data commons, there's another configuration environment vari
 
 Third, for the GEARBOx (gearbox-frontend) portal, these optional properties in the `global` object of `manifest.json` are passed to the portal as environment variables and read at container start (a pod restart is enough, no image rebuild):
 - `react_app_enhanced_ui`: set to the string `"true"` to enable the enhanced matching UI (`REACT_APP_ENHANCED_UI`). Any other value, or leaving it unset, keeps the original form.
+- `enable_admin_tools`: set to the string `"false"` to hide the admin tools (the "Admin" menu entry and the `/admin` pages) in environments where the gearbox-matching service is not deployed (`ENABLE_ADMIN_TOOLS`). Unset or any other value keeps them.
 - `deploy_production_data_url` and `refresh_production_data_url`: endpoints the admin "deploy staged trials to production" action POSTs to, in that order (`DEPLOY_PRODUCTION_DATA_URL`, `REFRESH_PRODUCTION_DATA_URL`). Use paths reachable from the portal's origin. If either is empty the action fails.
 
 See the [gearbox-frontend README](https://github.com/chicagopcdc/gearbox-frontend#environment-variables) for details.
