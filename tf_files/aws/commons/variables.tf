@@ -547,6 +547,11 @@ variable "staging_account_id" {
   description = "Role ARN in PROD that staging can assume. Null in prod."
 }
 
+variable "staging_bot_user_name" {
+  default     = ""
+  description = "Gearbox prod: name of the staging bot IAM user allowed to assume the promotion role (empty = whole staging account)"
+}
+
 variable "staging_bucket_name" {
   description = "Name of the staging S3 bucket that the prod promotion role needs read access to"
   default     = ""
