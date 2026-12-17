@@ -236,6 +236,10 @@ fi
 gen3 kube-setup-metadata
 
 if g3k_admin_tools_enabled; then
+  # deploy the service now, so the kube-setup-revproxy below sees it: the
+  # backgrounded kube-setup-gearbox may not have created it by then, and the
+  # revproxy would be left without a /gearbox/ route
+  g3kubectl apply -f "${GEN3_HOME}/kube/services/gearbox/gearbox-service.yaml"
   gen3 kube-setup-gearbox &
 else
   # not in the background: this may remove a running gearbox, and the
