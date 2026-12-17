@@ -118,21 +118,3 @@ spec:
           limits:
             cpu: 1
             memory: 2048Mi
-      initContainers:
-        - name: gearbox-db-migrate
-          GEN3_GEARBOX_IMAGE
-          imagePullPolicy: Always
-          volumeMounts:
-            - name: config-volume-g3auto
-              readOnly: true
-              mountPath: /gearbox/.env
-              subPath: gearbox.env
-          resources:
-            limits:
-              cpu: 0.8
-              memory: 512Mi
-          command: ["/bin/sh"]
-          args:
-            - "-c"
-            - |
-              poetry run alembic upgrade head

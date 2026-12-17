@@ -102,3 +102,25 @@ spec:
             limits:
               cpu: 2
               memory: 2048Mi
+      # The middleware owns the database schema: it is the one gearbox service every
+      # environment runs. The image carries the alembic migrations for the pinned
+      # gearboxdatamodel rev (see gearbox-middleware's build.py). Concurrent runs are
+      # serialised with a postgres advisory lock, so several replicas can start at once.
+      initContainers:
+        - name: gearbox-db-migrate
+          GEN3_GEARBOX-MIDDLEWARE_IMAGE
+          imagePullPolicy: Always
+          volumeMounts:
+            - name: config-volume-g3auto
+              readOnly: true
+              mountPath: "/gearbox-middleware/.env"
+              subPath: gearbox-middleware.env
+          resources:
+            limits:
+              cpu: 0.8
+              memory: 512Mi
+          command: ["/bin/sh"]
+          args:
+            - "-c"
+            - |
+              poetry run alembic upgrade head
