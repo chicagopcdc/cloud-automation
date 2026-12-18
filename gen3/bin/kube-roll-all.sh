@@ -235,6 +235,10 @@ fi
 
 gen3 kube-setup-metadata
 
+# the gearbox deployments run as the gearbox-sa service account: create it (and its
+# IAM role when global.gearbox_irsa is true) once, before the setups below start
+gen3 kube-setup-gearbox-sa || gen3_log_err "kube-setup-gearbox-sa failed"
+
 if g3k_admin_tools_enabled; then
   # deploy the service now, so the kube-setup-revproxy below sees it: the
   # backgrounded kube-setup-gearbox may not have created it by then, and the

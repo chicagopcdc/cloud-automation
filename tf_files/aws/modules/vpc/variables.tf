@@ -172,6 +172,9 @@ variable "prod_promotion_role_arn" {
 variable "staging_account_id" {
   default = ""
 }
+variable "staging_promotion_principal_arn" {
+  default = ""
+}
 variable "staging_bot_user_name" {
   default = ""
 }

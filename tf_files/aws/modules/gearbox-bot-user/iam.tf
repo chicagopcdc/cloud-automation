@@ -199,7 +199,7 @@ POLICY
 
 locals {
   # the whole staging account, unless the bot user name is given
-  staging_promotion_principal = "arn:aws:iam::${var.staging_account_id}:${var.staging_bot_user_name == "" ? "root" : format("user/%s", var.staging_bot_user_name)}"
+  staging_promotion_principal = "${var.staging_promotion_principal_arn != "" ? var.staging_promotion_principal_arn : format("arn:aws:iam::%s:%s", var.staging_account_id, var.staging_bot_user_name == "" ? "root" : format("user/%s", var.staging_bot_user_name))}"
 }
 
 resource "aws_iam_role" "staging_promotion_role" {

@@ -93,6 +93,7 @@ module "gearbox-bot-user" {
   prod_promotion_role_arn = "${var.prod_promotion_role_arn}"
   staging_account_id    = "${var.staging_account_id}"
   staging_bot_user_name = "${var.staging_bot_user_name}"
+  staging_promotion_principal_arn = "${var.staging_promotion_principal_arn}"
   staging_bucket_name   = "${var.staging_bucket_name}"
   is_gearbox_staging    = "${var.is_gearbox_staging}"
   is_gearbox_prod       = "${var.is_gearbox_prod}"
