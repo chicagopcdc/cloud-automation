@@ -46,6 +46,12 @@ resource "aws_s3_bucket" "data_bucket" {
     expiration {
       days = "${var.deploy_backups_expiration_days}"
     }
+
+    # the bucket is versioned: expiring the current object only adds a delete
+    # marker, the versions below are what actually frees the space
+    noncurrent_version_expiration {
+      days = "${var.deploy_backups_noncurrent_expiration_days}"
+    }
   }
 
   server_side_encryption_configuration {
