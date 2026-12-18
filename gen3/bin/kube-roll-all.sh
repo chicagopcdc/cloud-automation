@@ -25,6 +25,7 @@ if [[ "$GEN3_ROLL_FAST" != "true" ]]; then
   #    setup-secrets may launch a job that needs the useryaml-role
   gen3 kube-setup-roles &
   gen3 kube-setup-secrets &
+  secrets_pid=$!
   gen3 kube-setup-certs &
   gen3 jupyter j-namespace setup &
 else
@@ -234,6 +235,16 @@ else
 fi
 
 gen3 kube-setup-metadata
+
+# kube-setup-secrets (started in the background at the top) deletes and recreates
+# every secret. A pod that starts before that finishes can be left with an empty
+# subPath mount, which never refreshes: gearbox-middleware mounts its .env that way
+# and crash-looped in its migration init container on a roll of prod. Wait for it
+# before the gearbox deployments are created.
+if [[ -n "$secrets_pid" ]]; then
+  gen3_log_info "waiting for kube-setup-secrets before deploying gearbox"
+  wait "$secrets_pid" || gen3_log_warn "kube-setup-secrets exited with an error"
+fi
 
 # the gearbox deployments run as the gearbox-sa service account: create it (and its
 # IAM role when global.gearbox_irsa is true) once, before the setups below start
