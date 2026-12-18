@@ -205,12 +205,6 @@ spec:
                 name: manifest-global
                 key: deploy_production_data_url
                 optional: true
-          - name: REFRESH_PRODUCTION_DATA_URL
-            valueFrom:
-              configMapKeyRef:
-                name: manifest-global
-                key: refresh_production_data_url
-                optional: true
           - name: REACT_APP_GA_TRACKING_ID
             valueFrom:
               configMapKeyRef:
