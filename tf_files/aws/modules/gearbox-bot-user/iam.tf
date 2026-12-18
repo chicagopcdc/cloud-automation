@@ -197,6 +197,11 @@ POLICY
 
 
 
+locals {
+  # the whole staging account, unless the bot user name is given
+  staging_promotion_principal = "arn:aws:iam::${var.staging_account_id}:${var.staging_bot_user_name == "" ? "root" : format("user/%s", var.staging_bot_user_name)}"
+}
+
 resource "aws_iam_role" "staging_promotion_role" {
   count = "${var.is_gearbox_prod ? 1 : 0}"
 
@@ -209,7 +214,7 @@ resource "aws_iam_role" "staging_promotion_role" {
     {
       "Effect": "Allow",
       "Principal": {
-        "AWS": "arn:aws:iam::${var.staging_account_id}:root"
+        "AWS": "${local.staging_promotion_principal}"
       },
       "Action": "sts:AssumeRole"
     }
@@ -236,11 +241,19 @@ resource "aws_iam_policy" "staging_promotion_policy" {
       "Effect": "Allow",
       "Action": [
         "s3:GetObject",
-        "s3:GetObjectVersion",
-        "s3:PutObject",
-        "s3:DeleteObject"
+        "s3:GetObjectVersion"
       ],
       "Resource": "arn:aws:s3:::${var.bucket_name}/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:PutObject"],
+      "Resource": ${jsonencode(concat(formatlist("arn:aws:s3:::%s/%s", var.bucket_name, var.promotion_object_keys), list("arn:aws:s3:::${var.bucket_name}/_deploy_backups/*")))}
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::${var.bucket_name}/_deploy_backups/*"
     },
     {
       "Effect": "Allow",
