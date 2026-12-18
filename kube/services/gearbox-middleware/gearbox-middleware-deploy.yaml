@@ -24,6 +24,8 @@ spec:
         netnolimit: "yes"
         GEN3_DATE_LABEL 
     spec:
+      # created by gen3 kube-setup-gearbox-sa (bound to an IAM role when global.gearbox_irsa is true)
+      serviceAccountName: gearbox-sa
       volumes:
       - name: gearbox-middleware-jwt-keys
         secret:

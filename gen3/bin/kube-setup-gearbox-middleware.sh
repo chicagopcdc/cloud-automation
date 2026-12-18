@@ -123,6 +123,11 @@ if [ -d "$(dirname $(g3k_manifest_path))/gearbox-middleware" ]; then
   fi
 fi
 
+# service account (and IAM role when global.gearbox_irsa is true); roll all does this itself
+[[ -z "$GEN3_ROLL_ALL" ]] && { gen3 kube-setup-gearbox-sa || exit 1; }
+# no static S3 keys in the env file once the pods have a role
+gen3 kube-setup-gearbox-sa --drop-keys-only || exit 1
+
 [[ -z "$GEN3_ROLL_ALL" ]] && gen3 gitops configmaps
 
 gen3 roll gearbox-middleware

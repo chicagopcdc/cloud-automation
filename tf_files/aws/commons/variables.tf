@@ -547,6 +547,11 @@ variable "staging_account_id" {
   description = "Role ARN in PROD that staging can assume. Null in prod."
 }
 
+variable "staging_promotion_principal_arn" {
+  default     = ""
+  description = "Gearbox prod: full ARN of the staging principal (for example the staging gearbox-sa IAM role) allowed to assume the promotion role; takes precedence over staging_bot_user_name"
+}
+
 variable "staging_bot_user_name" {
   default     = ""
   description = "Gearbox prod: name of the staging bot IAM user allowed to assume the promotion role (empty = whole staging account)"

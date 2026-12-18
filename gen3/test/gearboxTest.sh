@@ -31,5 +31,27 @@ test_gearbox_admin_tools_disabled() {
   _gearbox_admin_tools_check "boolean false" '{"global": {"enable_admin_tools": false}}' disabled
 }
 
+_gearbox_irsa_check() {
+  local label="$1" manifestJson="$2" expected="$3" manifest actual
+  manifest="$(mktemp "$XDG_RUNTIME_DIR/gearbox_irsa_XXXXXX.json")"
+  echo "$manifestJson" > "$manifest"
+  if g3k_gearbox_irsa_enabled "$manifest"; then actual="on"; else actual="off"; fi
+  /bin/rm -f "$manifest"
+  [[ "$actual" == "$expected" ]]; because $? "gearbox_irsa $label -> $expected (got $actual)"
+}
+
+# off unless explicitly "true"
+test_gearbox_irsa_flag() {
+  _gearbox_irsa_check "unset" '{"global": {"hostname": "h"}}' off
+  _gearbox_irsa_check "no global block" '{"versions": {}}' off
+  _gearbox_irsa_check "\"false\"" '{"global": {"gearbox_irsa": "false"}}' off
+  _gearbox_irsa_check "empty" '{"global": {"gearbox_irsa": ""}}' off
+  _gearbox_irsa_check "typo" '{"global": {"gearbox_irsa": "ture"}}' off
+  _gearbox_irsa_check "\"true\"" '{"global": {"gearbox_irsa": "true"}}' on
+  _gearbox_irsa_check "\" True \"" '{"global": {"gearbox_irsa": " True "}}' on
+  _gearbox_irsa_check "boolean true" '{"global": {"gearbox_irsa": true}}' on
+}
+
+shunit_runtest "test_gearbox_irsa_flag" "local,gearbox"
 shunit_runtest "test_gearbox_admin_tools_enabled" "local,gearbox"
 shunit_runtest "test_gearbox_admin_tools_disabled" "local,gearbox"

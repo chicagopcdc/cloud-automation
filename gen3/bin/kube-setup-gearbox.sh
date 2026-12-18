@@ -141,6 +141,11 @@ fi
 # Sync the manifest config from manifest.json (or manifests/gearbox.json) to the k8s config map.
 # This may not actually create the manifest-gearbox config map if the user did not specify any gearbox
 # keys in their manifest configuration.
+# service account (and IAM role when global.gearbox_irsa is true); roll all does this itself
+[[ -z "$GEN3_ROLL_ALL" ]] && { gen3 kube-setup-gearbox-sa || exit 1; }
+# no static S3 keys in the env file once the pods have a role
+gen3 kube-setup-gearbox-sa --drop-keys-only || exit 1
+
 [[ -z "$GEN3_ROLL_ALL" ]] && gen3 gitops configmaps
 
 
