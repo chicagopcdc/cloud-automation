@@ -82,7 +82,7 @@ EOM
 if ! g3k_admin_tools_enabled; then
   gen3_log_info "kube-setup-gearbox - global.enable_admin_tools is false, gearbox is not deployed"
   removed=false
-  for resource in hpa/gearbox-deployment deployment/gearbox-deployment service/gearbox-service; do
+  for resource in hpa/gearbox deployment/gearbox-deployment service/gearbox-service; do
     if g3kubectl get "$resource" > /dev/null 2>&1; then
       gen3_log_warn "kube-setup-gearbox - removing $resource (admin tools are disabled)"
       g3kubectl delete "$resource" && removed=true
