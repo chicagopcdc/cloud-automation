@@ -154,6 +154,12 @@ spec:
                 name: manifest-global
                 key: react_app_ga_tracking_id
                 optional: true
+          - name: REACT_APP_ENHANCED_UI
+            valueFrom:
+              configMapKeyRef:
+                name: manifest-global
+                key: react_app_enhanced_ui
+                optional: true
           - name: FENCE_URL
             valueFrom:
               configMapKeyRef:
@@ -190,6 +196,12 @@ spec:
                 name: manifest-global
                 key: privacy_policy_url
                 optional: true
+          - name: ENABLE_ADMIN_TOOLS
+            valueFrom:
+              configMapKeyRef:
+                name: manifest-global
+                key: enable_admin_tools
+                optional: true
           - name: ENABLE_PHI
             valueFrom:
               configMapKeyRef:
@@ -202,11 +214,11 @@ spec:
                 name: manifest-global
                 key: deploy_production_data_url
                 optional: true
-          - name: REFRESH_PRODUCTION_DATA_URL
+          - name: REACT_APP_ACCESS_CODE
             valueFrom:
               configMapKeyRef:
                 name: manifest-global
-                key: refresh_production_data_url
+                key: react_app_access_code
                 optional: true
           - name: MAPBOX_API_TOKEN
             # Optional token for mapbox api

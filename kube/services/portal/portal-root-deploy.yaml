@@ -88,7 +88,10 @@ spec:
           failureThreshold: 10
         resources:
           requests:
-            memory: 3Gi
+            # 3Gi suits portals that compile at startup (webpack/relay) and is the default.
+            # A commons with a light, static portal (for example gearbox, which peaks around
+            # 10Mi) can lower it by adding "portal": {"memory_request": "512Mi"} to its manifest.
+            memory: GEN3_PORTAL_MEMORY_REQUEST|-3Gi-|
         ports:
         - containerPort: 80
         - containerPort: 443
@@ -177,6 +180,42 @@ spec:
               configMapKeyRef:
                 name: manifest-global
                 key: privacy_policy_url
+                optional: true
+          - name: REACT_APP_ENHANCED_UI
+            valueFrom:
+              configMapKeyRef:
+                name: manifest-global
+                key: react_app_enhanced_ui
+                optional: true
+          - name: ENABLE_ADMIN_TOOLS
+            valueFrom:
+              configMapKeyRef:
+                name: manifest-global
+                key: enable_admin_tools
+                optional: true
+          - name: ENABLE_PHI
+            valueFrom:
+              configMapKeyRef:
+                name: manifest-global
+                key: enable_phi
+                optional: true
+          - name: DEPLOY_PRODUCTION_DATA_URL
+            valueFrom:
+              configMapKeyRef:
+                name: manifest-global
+                key: deploy_production_data_url
+                optional: true
+          - name: REACT_APP_GA_TRACKING_ID
+            valueFrom:
+              configMapKeyRef:
+                name: manifest-global
+                key: react_app_ga_tracking_id
+                optional: true
+          - name: REACT_APP_ACCESS_CODE
+            valueFrom:
+              configMapKeyRef:
+                name: manifest-global
+                key: react_app_access_code
                 optional: true
           - name: MAPBOX_API_TOKEN
             # Optional token for mapbox api

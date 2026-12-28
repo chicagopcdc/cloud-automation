@@ -317,6 +317,33 @@ g3k_config_lookup() {
 }
 
 #
+# Whether the GEARBOx admin tools are switched on: global.enable_admin_tools
+# in the manifest. On unless explicitly "false" (any case, a JSON false works
+# too): the same rule as gearbox-frontend's ENABLE_ADMIN_TOOLS, which this
+# value is passed to. gearbox (matching) is only deployed while it is on.
+#
+# @param configPath optional - otherwise defaults to g3k_manifest_path
+#
+g3k_admin_tools_enabled() {
+  local value
+  value="$(g3k_config_lookup '.global.enable_admin_tools' "$@" 2> /dev/null | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+  [[ "$value" != "false" ]]
+}
+
+#
+# global.gearbox_irsa: "true" makes the gearbox pods use an IAM role through their
+# service account instead of the static S3 keys of the gearbox bot user. Off unless
+# explicitly "true". See gen3/bin/kube-setup-gearbox-sa.sh
+#
+# @param configPath optional - otherwise defaults to g3k_manifest_path
+#
+g3k_gearbox_irsa_enabled() {
+  local value
+  value="$(g3k_config_lookup '.global.gearbox_irsa' "$@" 2> /dev/null | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+  [[ "$value" == "true" ]]
+}
+
+#
 # Little alias for g3k_config_lookup
 #
 g3k_manifest_lookup() {

@@ -35,6 +35,25 @@ resource "aws_s3_bucket" "data_bucket" {
     }
   }
 
+  # promotion backups written by the gearbox "deploy to prod" step
+  # (_deploy_backups/<deploy id>/<key>); they are only needed to roll back a
+  # failed promotion, so they must not live forever
+  lifecycle_rule {
+    id      = "expire-deploy-backups"
+    enabled = true
+    prefix  = "_deploy_backups/"
+
+    expiration {
+      days = "${var.deploy_backups_expiration_days}"
+    }
+
+    # the bucket is versioned: expiring the current object only adds a delete
+    # marker, the versions below are what actually frees the space
+    noncurrent_version_expiration {
+      days = "${var.deploy_backups_noncurrent_expiration_days}"
+    }
+  }
+
   server_side_encryption_configuration {
     rule {
       apply_server_side_encryption_by_default {

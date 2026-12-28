@@ -172,6 +172,12 @@ variable "prod_promotion_role_arn" {
 variable "staging_account_id" {
   default = ""
 }
+variable "staging_promotion_principal_arn" {
+  default = ""
+}
+variable "staging_bot_user_name" {
+  default = ""
+}
 variable "staging_bucket_name" {
   description = "Name of the staging S3 bucket that the prod promotion role needs read access to"
   default     = ""

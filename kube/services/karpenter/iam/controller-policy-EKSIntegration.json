@@ -1,0 +1,11 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowAPIServerEndpointDiscovery",
+      "Effect": "Allow",
+      "Resource": "arn:aws:eks:__REGION__:__ACCOUNT_ID__:cluster/__CLUSTER_NAME__",
+      "Action": "eks:DescribeCluster"
+    }
+  ]
+}

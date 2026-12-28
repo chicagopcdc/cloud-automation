@@ -25,6 +25,7 @@ if [[ "$GEN3_ROLL_FAST" != "true" ]]; then
   #    setup-secrets may launch a job that needs the useryaml-role
   gen3 kube-setup-roles &
   gen3 kube-setup-secrets &
+  secrets_pid=$!
   gen3 kube-setup-certs &
   gen3 jupyter j-namespace setup &
 else
@@ -235,7 +236,31 @@ fi
 
 gen3 kube-setup-metadata
 
-gen3 kube-setup-gearbox &
+# kube-setup-secrets (started in the background at the top) deletes and recreates
+# every secret. A pod that starts before that finishes can be left with an empty
+# subPath mount, which never refreshes: gearbox-middleware mounts its .env that way
+# and crash-looped in its migration init container on a roll of prod. Wait for it
+# before the gearbox deployments are created.
+if [[ -n "$secrets_pid" ]]; then
+  gen3_log_info "waiting for kube-setup-secrets before deploying gearbox"
+  wait "$secrets_pid" || gen3_log_warn "kube-setup-secrets exited with an error"
+fi
+
+# the gearbox deployments run as the gearbox-sa service account: create it (and its
+# IAM role when global.gearbox_irsa is true) once, before the setups below start
+gen3 kube-setup-gearbox-sa || gen3_log_err "kube-setup-gearbox-sa failed"
+
+if g3k_admin_tools_enabled; then
+  # deploy the service now, so the kube-setup-revproxy below sees it: the
+  # backgrounded kube-setup-gearbox may not have created it by then, and the
+  # revproxy would be left without a /gearbox/ route
+  g3kubectl apply -f "${GEN3_HOME}/kube/services/gearbox/gearbox-service.yaml"
+  gen3 kube-setup-gearbox &
+else
+  # not in the background: this may remove a running gearbox, and the
+  # kube-setup-revproxy below builds its routes from the services that exist
+  gen3 kube-setup-gearbox
+fi
 
 gen3 kube-setup-gearbox-middleware &
 

@@ -9,7 +9,10 @@ gen3_load "gen3/gen3setup"
 setup_database() {
   gen3_log_info "setting up gearbox service ..."
 
-  if g3kubectl describe secret gearbox-g3auto > /dev/null 2>&1; then
+  # `gen3 db setup gearbox` (also run by kube-setup-gearbox-middleware when no database
+  # exists yet) syncs a gearbox-g3auto secret that holds only dbcreds.json, so look for
+  # the files this service needs rather than just for the secret.
+  if g3kubectl get secret gearbox-g3auto -o json 2> /dev/null | jq -e '.data["gearbox.env"] and .data["base64Authz.txt"]' > /dev/null 2>&1; then
     gen3_log_info "gearbox-g3auto secret already configured"
     return 0
   fi
@@ -29,12 +32,6 @@ setup_database() {
     if [[ ! -f "$secretsFolder/dbcreds.json" ]]; then
       gen3_log_err "dbcreds not present in Gen3Secrets/"
       return 1
-    fi
-
-    if g3k_config_lookup '.global.enable_phi' 2> /dev/null; then
-      ENABLE_PHI=True
-    else
-      ENABLE_PHI=False
     fi
 
     # go ahead and rotate the password whenever we regen this file
@@ -75,6 +72,28 @@ EOM
   fi
   gen3 secrets sync 'setup gearbox-g3auto secrets'
 }
+
+# gearbox (matching) only serves the admin / data-preparation tools. It is deployed
+# only while those are enabled (global.enable_admin_tools, see g3k_admin_tools_enabled).
+# When they are switched off, do not deploy it and remove a previously deployed one,
+# otherwise the revproxy (which routes to every service that exists in the cluster)
+# keeps sending /gearbox/ to it. Secrets, the database and gearbox-middleware (which
+# owns the schema migrations) are left alone.
+if ! g3k_admin_tools_enabled; then
+  gen3_log_info "kube-setup-gearbox - global.enable_admin_tools is false, gearbox is not deployed"
+  removed=false
+  for resource in hpa/gearbox deployment/gearbox-deployment service/gearbox-service; do
+    if g3kubectl get "$resource" > /dev/null 2>&1; then
+      gen3_log_warn "kube-setup-gearbox - removing $resource (admin tools are disabled)"
+      g3kubectl delete "$resource" && removed=true
+    fi
+  done
+  # kube-roll-all runs the revproxy setup itself after this
+  if [[ "$removed" == "true" && -z "$GEN3_ROLL_ALL" ]]; then
+    gen3 kube-setup-revproxy
+  fi
+  exit 0
+fi
 
 if ! g3k_manifest_lookup .versions.gearbox 2> /dev/null; then
   gen3_log_info "kube-setup-gearbox exiting - gearbox service not in manifest"
@@ -122,6 +141,11 @@ fi
 # Sync the manifest config from manifest.json (or manifests/gearbox.json) to the k8s config map.
 # This may not actually create the manifest-gearbox config map if the user did not specify any gearbox
 # keys in their manifest configuration.
+# service account (and IAM role when global.gearbox_irsa is true); roll all does this itself
+[[ -z "$GEN3_ROLL_ALL" ]] && { gen3 kube-setup-gearbox-sa || exit 1; }
+# no static S3 keys in the env file once the pods have a role
+gen3 kube-setup-gearbox-sa --drop-keys-only || exit 1
+
 [[ -z "$GEN3_ROLL_ALL" ]] && gen3 gitops configmaps
 
 
